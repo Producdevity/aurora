@@ -2,6 +2,7 @@
 #include "__gx.h"
 
 #include "../../gfx/texture.hpp"
+#include <starlet_backend/backend.hpp>
 #include "dolphin/gx/GXAurora.h"
 
 #include <algorithm>
@@ -78,9 +79,16 @@ void init_texobj_common(GXTexObj_& obj, const void* data, u16 width, u16 height,
 }
 
 void emit_loaded_texobj_metadata(const GXTexObj_& obj, GXTexMapID id) {
+  const void* data = obj.data;
+  if (aurora::starlet_backend::enabled()) {
+    // Starlet decodes the stream only when the frame drains; keep a copy of pages the game rewrote.
+    data = aurora::starlet_backend::texture_data(
+        data, GXGetTexBufferSize(static_cast<u16>(obj.width()), static_cast<u16>(obj.height()), obj.format(),
+                                 obj.has_mips(), 11));
+  }
   GX_WRITE_AURORA(GX_AURORA_LOAD_TEXOBJ);
   GX_WRITE_U8(static_cast<u8>(id));
-  GX_WRITE_U64(reinterpret_cast<u64>(obj.data));
+  GX_WRITE_U64(reinterpret_cast<u64>(data));
   GX_WRITE_U32(obj.width());
   GX_WRITE_U32(obj.height());
   GX_WRITE_U32(obj.format());

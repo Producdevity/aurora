@@ -6,6 +6,9 @@
 #endif
 #include "input.hpp"
 #include "internal.hpp"
+#ifdef AURORA_ENABLE_GX
+#include <starlet_backend/backend.hpp>
+#endif
 
 #include <aurora/aurora.h>
 #include <aurora/event.h>
@@ -332,6 +335,29 @@ bool create_window(AuroraBackend backend) {
     width = 1280;
     height = 960;
   }
+#ifdef AURORA_ENABLE_GX
+  const bool starlet = starlet_backend::enabled();
+  if (starlet) {
+    // SDL cannot add OpenGL to a window later, so the flag and the context attributes come first.
+    flags |= SDL_WINDOW_OPENGL;
+    starlet_backend::set_gl_attributes();
+    // The sdl3shim "sdl2" driver wraps a firmware SDL2 that has no compositor: the window must be
+    // the panel's size, without high-DPI scaling.
+    const char* videoDriver = SDL_GetCurrentVideoDriver();
+    if (videoDriver != nullptr && SDL_strcmp(videoDriver, "sdl2") == 0) {
+      flags &= ~SDL_WINDOW_HIGH_PIXEL_DENSITY;
+      const SDL_DisplayID display = SDL_GetPrimaryDisplay();
+      const SDL_DisplayMode* mode = display != 0 ? SDL_GetDesktopDisplayMode(display) : nullptr;
+      if (mode != nullptr && mode->w > 0 && mode->h > 0) {
+        width = mode->w;
+        height = mode->h;
+        Log.info("Panel mode is {}x{}; sizing the window to fill it", width, height);
+      }
+    }
+  }
+#else
+  constexpr bool starlet = false;
+#endif
   if (width < 640) {
     width = 640;
   }
@@ -359,7 +385,9 @@ bool create_window(AuroraBackend backend) {
       SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, SDL_GetError());
   TRY(SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, flags), "Failed to set {}: {}",
       SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, SDL_GetError());
-  TRY(SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, backend != BACKEND_NULL),
+  // An external graphics context makes SDL_GL_CreateContext refuse the window, so Starlet's is SDL-owned.
+  TRY(SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN,
+                             backend != BACKEND_NULL && !starlet),
       "Failed to set {}: {}", SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, SDL_GetError());
   g_window = SDL_CreateWindowWithProperties(props);
   if (g_window == nullptr) {

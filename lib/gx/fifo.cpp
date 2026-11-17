@@ -2,6 +2,7 @@
 
 #include "../thread.hpp"
 #include "command_processor.hpp"
+#include <starlet_backend/backend.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -24,7 +25,8 @@ uint32_t sDlWritePos = 0;
 
 namespace {
 constexpr Module Log{"aurora::gx::fifo"};
-constexpr auto kProcessingMode = ProcessingMode::Thread;
+// Starlet decodes the FIFO on the thread that drains it.
+const auto kProcessingMode = starlet_backend::enabled() ? ProcessingMode::Drain : ProcessingMode::Thread;
 constexpr uint32_t kDrawBatchSize = 1;
 
 bool sFrameActive = false;
@@ -59,7 +61,12 @@ void process_to(uint64_t target, std::memory_order order) noexcept {
                     sStreamBase + detail::sBufferSize);
       const auto start = static_cast<uint32_t>(processed - sStreamBase);
       const auto size = static_cast<uint32_t>(target - processed);
-      result = process(detail::sBufferData + start, size);
+      if (starlet_backend::enabled()) {
+        starlet_backend::process(detail::sBufferData + start, size);
+        result = {size, false};
+      } else {
+        result = process(detail::sBufferData + start, size);
+      }
     }
     AURORA_ASSERT(result.bytesProcessed > 0 && result.bytesProcessed <= target - processed,
                   "FIFO processor made invalid progress: processed {} of {} remaining bytes", result.bytesProcessed,

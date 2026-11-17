@@ -50,6 +50,31 @@ add_library(aurora::gx ALIAS aurora_gx)
 set_target_properties(aurora_gx PROPERTIES FOLDER "aurora")
 
 target_link_libraries(aurora_gx PUBLIC aurora::core dawn::webgpu_dawn xxHash::xxhash)
+
+# Starlet back end: draws the GX stream with Starlet when AURORA_RENDERER=starlet.
+# Without AURORA_STARLET_DIR the hooks compile to nothing (lib/starlet_stub).
+set(AURORA_STARLET_DIR "" CACHE PATH "Starlet source tree")
+if (AURORA_STARLET_DIR)
+    set(AURORA_STARLET_BRIDGE_DIR "${AURORA_STARLET_DIR}/integrations/aurora")
+    if (NOT EXISTS "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/backend.cpp")
+        message(FATAL_ERROR "AURORA_STARLET_DIR is not a Starlet checkout: ${AURORA_STARLET_DIR}")
+    endif ()
+    set(STARLET_GLES ON)
+    add_subdirectory("${AURORA_STARLET_DIR}" "${CMAKE_BINARY_DIR}/starlet" EXCLUDE_FROM_ALL)
+    set(_starlet_bridge_sources)
+    foreach (_name aurora_stream backend host_memory issues texture_convert)
+        list(APPEND _starlet_bridge_sources "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/${_name}.cpp")
+    endforeach ()
+    target_sources(aurora_gx PRIVATE ${_starlet_bridge_sources})
+    # The bridge reaches Aurora's internal headers through lib/.
+    set_source_files_properties(${_starlet_bridge_sources} PROPERTIES
+            INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/lib")
+    target_link_libraries(aurora_gx PRIVATE starlet::gx_gles)
+else ()
+    set(AURORA_STARLET_BRIDGE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/starlet_stub")
+endif ()
+target_include_directories(aurora_gx PRIVATE "${AURORA_STARLET_BRIDGE_DIR}")
+target_include_directories(aurora_core PRIVATE "${AURORA_STARLET_BRIDGE_DIR}")
 target_link_libraries(aurora_gx PRIVATE absl::btree absl::flat_hash_map sqlite3 Tracy::TracyClient PNG::PNG)
 target_compile_definitions(aurora_gx PRIVATE WEBGPU_DAWN)
 

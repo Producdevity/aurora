@@ -29,6 +29,7 @@ float g_scale;
 std::string g_imguiSettings{};
 std::string g_imguiLog{};
 bool g_useSdlRenderer = false;
+bool g_headless = false;
 
 std::vector<SDL_Texture*> g_sdlTextures;
 std::vector<wgpu::Texture> g_wgpuTextures;
@@ -105,11 +106,18 @@ void initialize() noexcept {
   }
 }
 
+void initialize_headless() noexcept {
+  ImGui_ImplSDL3_InitForOther(window::get_sdl_window());
+  g_headless = true;
+}
+
+void end_frame_headless() noexcept { ImGui::Render(); }
+
 void shutdown() noexcept {
   ZoneScoped;
   if (g_useSdlRenderer) {
     ImGui_ImplSDLRenderer3_Shutdown();
-  } else {
+  } else if (!g_headless) {
     ImGui_ImplWGPU_Shutdown();
   }
   ImGui_ImplSDL3_Shutdown();
@@ -164,7 +172,12 @@ void new_frame(const AuroraWindowSize& size) noexcept {
   };
   ImVec2 displaySize{static_cast<float>(size.width), static_cast<float>(size.height)};
 
-  if (g_useSdlRenderer) {
+  if (g_headless) {
+    if (!ImGui::GetIO().Fonts->IsBuilt()) {
+      ImGui::GetIO().Fonts->Build();
+    }
+    g_scale = size.scale;
+  } else if (g_useSdlRenderer) {
     if (SDL_Renderer* renderer = window::get_sdl_renderer()) {
       float renderScaleX = 1.0f;
       float renderScaleY = 1.0f;
@@ -243,6 +256,9 @@ void render(const wgpu::RenderPassEncoder& pass, const DrawData& drawData) noexc
 }
 
 ImTextureID add_texture(uint32_t width, uint32_t height, const uint8_t* data) noexcept {
+  if (g_headless) {
+    return ImTextureID{};
+  }
   if (SDL_Renderer* renderer = window::get_sdl_renderer()) {
     SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, width, height);
     SDL_UpdateTexture(texture, nullptr, data, width * 4);

@@ -29,6 +29,9 @@ private:
 
 void create_context() noexcept;
 void initialize() noexcept;
+// Context and SDL3 input only, for a renderer that does not draw ImGui (AURORA_RENDERER=starlet).
+void initialize_headless() noexcept;
+void end_frame_headless() noexcept;
 void shutdown() noexcept;
 
 void process_event(const SDL_Event& event) noexcept;

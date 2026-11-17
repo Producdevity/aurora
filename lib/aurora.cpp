@@ -13,6 +13,7 @@
 #include "imgui.hpp"
 #include "webgpu/gpu.hpp"
 #include "webgpu/gpu_prof.hpp"
+#include <starlet_backend/backend.hpp>
 #include <webgpu/webgpu_cpp.h>
 #endif
 
@@ -136,7 +137,11 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
   /* Attempt to create a window using the calling application's desired backend */
   AuroraBackend selectedBackend = config.desiredBackend;
   bool windowCreated = false;
-  if (selectedBackend != BACKEND_AUTO && window::create_window(selectedBackend)) {
+  if (starlet_backend::enabled()) {
+    // AURORA_RENDERER=starlet: an SDL-owned OpenGL ES context replaces Dawn.
+    selectedBackend = BACKEND_OPENGLES;
+    windowCreated = window::create_window(selectedBackend) && starlet_backend::initialize();
+  } else if (selectedBackend != BACKEND_AUTO && window::create_window(selectedBackend)) {
     if (webgpu::initialize(selectedBackend, config.allowCpuAdapter)) {
       windowCreated = true;
     } else {
@@ -144,7 +149,7 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
     }
   }
 
-  if (!windowCreated) {
+  if (!windowCreated && !starlet_backend::enabled()) {
     for (const auto backendType : PreferredBackendOrder) {
       selectedBackend = backendType;
       if (!window::create_window(selectedBackend)) {
@@ -162,7 +167,7 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
   AURORA_ASSERT(windowCreated, "Error creating window: {}", SDL_GetError());
 
   // Initialize SDL_Renderer for ImGui when we can't use a Dawn backend
-  if (webgpu::g_backendType == wgpu::BackendType::Null) {
+  if (!starlet_backend::enabled() && webgpu::g_backendType == wgpu::BackendType::Null) {
     AURORA_ASSERT(window::create_renderer(), "Failed to initialize SDL renderer: {}", SDL_GetError());
   }
 #else
@@ -178,21 +183,30 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
   });
 
 #ifdef AURORA_ENABLE_GX
-  gfx::initialize();
+  if (!starlet_backend::enabled()) {
+    gfx::initialize();
+  }
   gx::fifo::init();
   imgui::create_context();
 #endif
   const auto size = window::get_window_size();
   Log.info("Using framebuffer size {}x{} scale {}", size.fb_width, size.fb_height, size.scale);
 #ifdef AURORA_ENABLE_GX
+  if (starlet_backend::enabled()) {
+    imgui::initialize_headless();
+  }
   if (g_config.imGuiInitCallback != nullptr) {
     g_config.imGuiInitCallback(&size);
   }
-  imgui::initialize();
+  if (!starlet_backend::enabled()) {
+    imgui::initialize();
+  }
 #endif
 
 #ifdef AURORA_ENABLE_RMLUI
-  rmlui::initialize(size);
+  if (!starlet_backend::enabled()) {
+    rmlui::initialize(size);
+  }
 #endif
 
   g_initialFrame = true;
@@ -209,13 +223,18 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
 void shutdown() noexcept {
 #ifdef AURORA_ENABLE_GX
   gx::fifo::shutdown();
-  gfx::render_worker::synchronize();
+  if (starlet_backend::enabled()) {
+    imgui::shutdown();
+    starlet_backend::shutdown();
+  } else {
+    gfx::render_worker::synchronize();
 #ifdef AURORA_ENABLE_RMLUI
-  rmlui::shutdown();
+    rmlui::shutdown();
 #endif
-  imgui::shutdown();
-  gfx::shutdown();
-  webgpu::shutdown();
+    imgui::shutdown();
+    gfx::shutdown();
+    webgpu::shutdown();
+  }
 #endif
   input::shutdown();
   window::shutdown();
@@ -236,6 +255,11 @@ const AuroraEvent* update() noexcept {
 bool begin_frame() noexcept {
   ZoneScoped;
 #ifdef AURORA_ENABLE_GX
+  if (starlet_backend::enabled()) {
+    imgui::new_frame(window::get_window_size());
+    gx::fifo::begin_frame();
+    return true;
+  }
   {
     if (!window::is_presentable()) {
       webgpu::release_surface();
@@ -266,6 +290,11 @@ void end_frame() noexcept {
 #ifdef AURORA_ENABLE_GX
   gx::fifo::drain();
   gx::fifo::end_frame();
+  if (starlet_backend::enabled()) {
+    imgui::end_frame_headless();
+    starlet_backend::end_frame();
+    return;
+  }
   gx::texture::end_frame();
   gfx::finish();
   auto imguiDrawData = imgui::freeze();
@@ -456,6 +485,15 @@ bool aurora_begin_frame() { return aurora::begin_frame(); }
 void aurora_end_frame() { aurora::end_frame(); }
 AuroraBackend aurora_get_backend() { return aurora::g_config.desiredBackend; }
 const AuroraBackend* aurora_get_available_backends(size_t* count) {
+#ifdef AURORA_ENABLE_GX
+  if (aurora::starlet_backend::enabled()) {
+    static constexpr AuroraBackend starlet = BACKEND_OPENGLES;
+    if (count != nullptr) {
+      *count = 1;
+    }
+    return &starlet;
+  }
+#endif
   if (count != nullptr) {
     *count = aurora::PreferredBackendOrder.size();
   }

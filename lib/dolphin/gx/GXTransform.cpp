@@ -1,6 +1,7 @@
 #include "gx.hpp"
 #include "__gx.h"
 #include "dolphin/mtx/GeoTypes.h"
+#include <starlet_backend/backend.hpp>
 
 static inline void CacheProjectionVector(const f32* ptr, GXProjectionType type) {
   __gx->projType = type;
@@ -140,8 +141,10 @@ void GXSetViewportJitter(float left, float top, float width, float height, float
 
   sx = width / 2.0f;
   sy = -height / 2.0f;
-  ox = 340.0f + (left + width / 2.0f);
-  oy = 340.0f + (top + height / 2.0f);
+  // Starlet decodes the hardware origin, which is 342 (the SDK's value).
+  const float bias = aurora::starlet_backend::enabled() ? 342.0f : 340.0f;
+  ox = bias + (left + width / 2.0f);
+  oy = bias + (top + height / 2.0f);
   zmin = 1.6777215e7f * nearZ;
   zmax = 1.6777215e7f * farZ;
   sz = zmax - zmin;
