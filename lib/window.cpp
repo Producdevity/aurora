@@ -181,6 +181,9 @@ void sync_paused() {
 }
 
 void process_event(SDL_Event& event) {
+  if (starlet_backend::overlay_event(event)) {
+    return;
+  }
   const bool primaryWindow = targets_primary_window(&event);
   if (primaryWindow) {
 #ifdef AURORA_ENABLE_GX
