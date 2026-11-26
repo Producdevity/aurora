@@ -204,7 +204,7 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
 #endif
 
 #ifdef AURORA_ENABLE_RMLUI
-  if (!starlet_backend::enabled()) {
+  if (!starlet_backend::enabled() || starlet_backend::rmlui_interface() != nullptr) {
     rmlui::initialize(size);
   }
 #endif
@@ -224,6 +224,9 @@ void shutdown() noexcept {
 #ifdef AURORA_ENABLE_GX
   gx::fifo::shutdown();
   if (starlet_backend::enabled()) {
+#ifdef AURORA_ENABLE_RMLUI
+    rmlui::shutdown();
+#endif
     imgui::shutdown();
     starlet_backend::shutdown();
   } else {
@@ -292,6 +295,9 @@ void end_frame() noexcept {
   gx::fifo::end_frame();
   if (starlet_backend::enabled()) {
     imgui::end_frame_headless();
+#ifdef AURORA_ENABLE_RMLUI
+    rmlui::record_starlet_frame();
+#endif
     starlet_backend::end_frame();
     return;
   }

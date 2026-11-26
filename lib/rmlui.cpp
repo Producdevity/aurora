@@ -20,6 +20,8 @@
 #include "rmlui/WebGPURenderInterface.hpp"
 #include "webgpu/gpu.hpp"
 
+#include <starlet_backend/backend.hpp>
+
 namespace aurora::rmlui {
 Rml::Context* g_context = nullptr;
 FileInterface_SDL* g_fileInterface = nullptr;
@@ -356,14 +358,17 @@ void initialize(const AuroraWindowSize& size) noexcept {
 
   g_fileInterface = new FileInterface_SDL();
 
-  auto* renderInterface = get_render_interface();
   Rml::SetSystemInterface(Backend::GetSystemInterface());
-  Rml::SetRenderInterface(renderInterface);
   Rml::SetFileInterface(g_fileInterface);
-
-  renderInterface->SetWindowSize(dim);
-  renderInterface->SetRenderTargetFormat(webgpu::g_graphicsConfig.surfaceConfiguration.format);
-  renderInterface->CreateDeviceObjects();
+  if (auto* starletInterface = starlet_backend::rmlui_interface()) {
+    Rml::SetRenderInterface(starletInterface);
+  } else {
+    auto* renderInterface = get_render_interface();
+    Rml::SetRenderInterface(renderInterface);
+    renderInterface->SetWindowSize(dim);
+    renderInterface->SetRenderTargetFormat(webgpu::g_graphicsConfig.surfaceConfiguration.format);
+    renderInterface->CreateDeviceObjects();
+  }
 
   Rml::Initialise();
   register_image_effects();
@@ -482,6 +487,22 @@ RecordedFrame record_frame(const webgpu::Viewport& presentViewport) noexcept {
       .bindGroup = s_renderTargetCopyBindGroup,
       .overlay = !needsBackdrop,
   };
+}
+
+void record_starlet_frame() noexcept {
+  if (g_context == nullptr) {
+    return;
+  }
+  ZoneScoped;
+  const auto size = window::get_window_size();
+  const Rml::Vector2i dim = presentation_dimensions_from_window_size(size);
+  sync_context_metrics(dim);
+  g_context->Update();
+  // The same rectangle map_native_point_to_content maps input from.
+  const auto viewport = webgpu::calculate_present_viewport(size.native_fb_width, size.native_fb_height,
+                                                           static_cast<uint32_t>(dim.x), static_cast<uint32_t>(dim.y));
+  starlet_backend::rmlui_record(*g_context, static_cast<int>(viewport.left), static_cast<int>(viewport.top),
+                                static_cast<int>(viewport.width), static_cast<int>(viewport.height));
 }
 
 void shutdown() noexcept {

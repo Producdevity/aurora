@@ -65,6 +65,9 @@ if (AURORA_STARLET_DIR)
     foreach (_name aurora_stream backend host_memory issues overlay texture_convert)
         list(APPEND _starlet_bridge_sources "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/${_name}.cpp")
     endforeach ()
+    if (AURORA_ENABLE_RMLUI)
+        list(APPEND _starlet_bridge_sources "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/rmlui.cpp")
+    endif ()
     target_sources(aurora_gx PRIVATE ${_starlet_bridge_sources})
     # The bridge reaches Aurora's internal headers through lib/.
     set_source_files_properties(${_starlet_bridge_sources} PROPERTIES

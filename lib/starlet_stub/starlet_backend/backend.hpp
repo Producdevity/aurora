@@ -4,6 +4,10 @@
 #include <cstdint>
 
 union SDL_Event;
+namespace Rml {
+class Context;
+class RenderInterface;
+} // namespace Rml
 
 // Stand-in for the Starlet bridge when AURORA_STARLET_DIR is not set: every hook is inert.
 namespace aurora::starlet_backend {
@@ -16,4 +20,6 @@ inline void shutdown() {}
 inline const void* texture_data(const void* data, std::size_t) { return data; }
 inline void note_display_list(const void*, std::size_t) {}
 inline bool overlay_event(const union SDL_Event&) { return false; }
+inline Rml::RenderInterface* rmlui_interface() { return nullptr; }
+inline void rmlui_record(Rml::Context&, int, int, int, int) {}
 } // namespace aurora::starlet_backend
