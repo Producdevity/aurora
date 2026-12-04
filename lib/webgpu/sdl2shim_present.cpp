@@ -13,6 +13,7 @@
 #include "../gfx/common.hpp"
 #include "../gl/gl_core.hpp"
 #include "../internal.hpp"
+#include "../spo_overlay.hpp"
 #include "../window.hpp"
 #include "gpu.hpp"
 
@@ -255,6 +256,7 @@ void blit_and_swap(Slot& slot) {
   gl::gl.BlitFramebuffer(0, 0, static_cast<gl::GLint>(g_width), static_cast<gl::GLint>(g_height), 0, 0, drawableWidth,
                          drawableHeight, gl::GL_COLOR_BUFFER_BIT, gl::GL_LINEAR);
   gl::gl.BindFramebuffer(gl::GL_READ_FRAMEBUFFER, 0);
+  spo_overlay::draw(static_cast<uint32_t>(drawableWidth), static_cast<uint32_t>(drawableHeight));
 
   if (g_sdl2SwapWindow != nullptr && g_sdl2Window != nullptr) {
     g_sdl2SwapWindow(g_sdl2Window);
@@ -369,6 +371,7 @@ void shutdown() {
   g_frameReady.notify_all();
 
   g_active = false;
+  spo_overlay::shutdown();
   for (Slot& slot : g_slots) {
     destroy_shim_slot(slot);
   }

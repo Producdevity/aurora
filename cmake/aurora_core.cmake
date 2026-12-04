@@ -71,6 +71,7 @@ if (AURORA_ENABLE_GX)
     target_sources(aurora_core PRIVATE
             lib/webgpu/gpu_prof.cpp
             lib/webgpu/sdl2shim_present.cpp
+            lib/spo_overlay.cpp
             lib/gl/device.cpp
             lib/gl/gl_loader.cpp
             lib/gl/context.cpp
@@ -84,4 +85,12 @@ if (AURORA_ENABLE_GX)
             lib/gl/fbo_cache.cpp
             lib/gl/state.cpp
     )
+    # sbc-port-overlay over the presented frame, with its menu on the gamepad (lib/spo_overlay.cpp).
+    set(AURORA_SPO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern/sbc-port-overlay" CACHE PATH "sbc-port-overlay source tree; empty builds without it")
+    if (AURORA_SPO_DIR)
+        set(SPO_BUILD_TESTS OFF)
+        add_subdirectory("${AURORA_SPO_DIR}" "${CMAKE_BINARY_DIR}/sbc-port-overlay" EXCLUDE_FROM_ALL)
+        target_link_libraries(aurora_core PRIVATE spo::static)
+        target_compile_definitions(aurora_core PRIVATE AURORA_SPO)
+    endif ()
 endif ()

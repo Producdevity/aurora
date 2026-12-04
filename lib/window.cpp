@@ -2,6 +2,7 @@
 
 #ifdef AURORA_ENABLE_GX
 #include "imgui.hpp"
+#include "spo_overlay.hpp"
 #include "webgpu/gpu.hpp"
 #endif
 #include "input.hpp"
@@ -155,6 +156,12 @@ void sync_paused() {
 }
 
 void process_event(SDL_Event& event) {
+#ifdef AURORA_ENABLE_GX
+  // Gamepad input the overlay menu takes never reaches the game's UI.
+  if (spo_overlay::handle_event(event)) {
+    return;
+  }
+#endif
   const bool primaryWindow = targets_primary_window(&event);
   if (primaryWindow) {
 #ifdef AURORA_ENABLE_GX

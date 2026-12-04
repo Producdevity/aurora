@@ -2,6 +2,9 @@
 #include "../../device.hpp"
 #include "../../internal.hpp"
 #include "../../fs_helper.hpp"
+#ifdef AURORA_ENABLE_GX
+#include "../../spo_overlay.hpp"
+#endif
 #include <dolphin/pad.h>
 #include <dolphin/si.h>
 #include <SDL3/SDL_mouse.h>
@@ -682,7 +685,19 @@ u32 PADRead(PADStatus* status) {
 
   int numKeys = 0;
   const bool* kbState = SDL_GetKeyboardState(&numKeys);
-  const bool captureHeldInput = g_suppressHeldOnRead && !g_blockPAD;
+  // The overlay menu blocks the pad like the game's own menus, and buttons held when it closes
+  // stay ignored until released.
+  bool overlayBlocks = false;
+#ifdef AURORA_ENABLE_GX
+  static bool s_overlayBlocked = false;
+  overlayBlocks = aurora::spo_overlay::input_captured();
+  if (s_overlayBlocked && !overlayBlocks) {
+    g_suppressHeldOnRead = true;
+  }
+  s_overlayBlocked = overlayBlocks;
+#endif
+  const bool blockPAD = g_blockPAD || overlayBlocks;
+  const bool captureHeldInput = g_suppressHeldOnRead && !blockPAD;
   g_suppressHeldOnRead = false;
 
   uint32_t rumbleSupport = 0;
@@ -902,7 +917,7 @@ u32 PADRead(PADStatus* status) {
       }
     }
 
-    if (g_blockPAD) {
+    if (blockPAD) {
       neutralize_status(status[i]);
     } else {
       apply_unblock_suppression(status[i], i, captureHeldInput);

@@ -45,7 +45,14 @@ void* resolve(ProcAddressFn getProc, const char* name) {
 
 GlProcTable gl;
 
+namespace {
+ProcAddressFn g_getProc = nullptr;
+} // namespace
+
+void* get_proc(const char* name) { return resolve(g_getProc, name); }
+
 bool load(ProcAddressFn getProc) {
+  g_getProc = getProc;
   bool missing = false;
 
   // REQ: a core ES 3.0 entry point the render path cannot run without; a null

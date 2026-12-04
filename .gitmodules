@@ -1,3 +1,6 @@
 [submodule "extern/starlet"]
 	path = extern/starlet
 	url = https://github.com/Producdevity/starlet.git
+[submodule "extern/sbc-port-overlay"]
+	path = extern/sbc-port-overlay
+	url = https://github.com/Producdevity/sbc-port-overlay.git

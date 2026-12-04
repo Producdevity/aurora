@@ -488,6 +488,8 @@ extern GlProcTable gl;
 // is missing (optional ones -- debug/aniso/EGLImage -- may stay null). Must be
 // called with the owning context current on the calling thread.
 bool load(ProcAddressFn getProc);
+// Resolves a GL or EGL entry point the same way load() did.
+void* get_proc(const char* name);
 
 // True once load() has populated the required core set.
 bool loaded();
