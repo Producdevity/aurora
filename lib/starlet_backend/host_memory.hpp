@@ -76,6 +76,9 @@ public:
   // map without registering each one. Once, before any address() call names it.
   void map_region(const std::uint8_t* data, std::size_t size);
   bool copy_destination(const void* pointer) const { return copy_targets_.count(pointer) != 0; }
+  // The address of the copy into pointer, or 0. address() maps null to 0; a texture names the
+  // copy to null through this.
+  std::uint32_t copy_address(const void* pointer) const;
   // Advances whenever an address or array description could change: a new copy target, a
   // window reset, or an array redescribed. Results cached under one epoch stay valid.
   std::uint64_t epoch() const { return epoch_; }

@@ -122,9 +122,6 @@ std::uint32_t HostMemory::reserve(std::size_t size) {
 }
 
 HostMemory::CopyTarget HostMemory::copy_target(const void* pointer, std::size_t size) {
-  if (!pointer) {
-    return {};
-  }
   auto& storage = copy_targets_[pointer];
   CopyTarget target;
   if (storage.size < size) {
@@ -147,6 +144,11 @@ HostMemory::CopyTarget HostMemory::copy_target(const void* pointer, std::size_t 
   target.size = storage.size;
   target.storage = storage.data();
   return target;
+}
+
+std::uint32_t HostMemory::copy_address(const void* pointer) const {
+  const auto found = copy_targets_.find(pointer);
+  return found != copy_targets_.end() ? found->second.address : 0;
 }
 
 void HostMemory::set_array(std::uint32_t address, std::size_t size, bool host_order) {
