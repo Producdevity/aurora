@@ -203,7 +203,32 @@ void GXSetCopyClear(GXColor color, u32 depth) {
   __gx->bpSent = 1;
 }
 
-void GXSetCopyFilter(GXBool aa, u8 sample_pattern[12][2], GXBool vf, u8 vfilter[7]) {}
+void GXSetCopyFilter(GXBool aa, u8 sample_pattern[12][2], GXBool vf, u8 vfilter[7]) {
+  // BP 0x01-0x04: three sample locations each (x, y in 4 bits); 6 is the pixel centre.
+  for (u32 reg = 0; reg < 4; ++reg) {
+    u32 value = 0;
+    for (u32 i = 0; i < 3; ++i) {
+      const u32 x = aa ? sample_pattern[reg * 3 + i][0] : 6;
+      const u32 y = aa ? sample_pattern[reg * 3 + i][1] : 6;
+      SET_REG_FIELD(0, value, 4, i * 8, x);
+      SET_REG_FIELD(0, value, 4, i * 8 + 4, y);
+    }
+    SET_REG_FIELD(0, value, 8, 24, 0x01 + reg);
+    GX_WRITE_RAS_REG(value);
+  }
+  // BP 0x53/0x54: seven 6-bit vertical filter coefficients; without vf the hardware
+  // filter is 0,0,21,22,21,0,0, which leaves every row unchanged.
+  static constexpr u8 passthrough[7] = {0, 0, 21, 22, 21, 0, 0};
+  const u8* coefficients = vf ? vfilter : passthrough;
+  u32 coeff0 = 0, coeff1 = 0;
+  for (u32 i = 0; i < 4; ++i) SET_REG_FIELD(0, coeff0, 6, i * 6, coefficients[i]);
+  for (u32 i = 0; i < 3; ++i) SET_REG_FIELD(0, coeff1, 6, i * 6, coefficients[4 + i]);
+  SET_REG_FIELD(0, coeff0, 8, 24, 0x53);
+  SET_REG_FIELD(0, coeff1, 8, 24, 0x54);
+  GX_WRITE_RAS_REG(coeff0);
+  GX_WRITE_RAS_REG(coeff1);
+  __gx->bpSent = 1;
+}
 
 void GXSetDispCopyGamma(GXGamma gamma) {}
 
