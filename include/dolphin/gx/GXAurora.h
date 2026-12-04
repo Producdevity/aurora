@@ -2,6 +2,7 @@
 #define DOLPHIN_GXAURORA_H
 
 #include <dolphin/types.h>
+#include <dolphin/gx/GXEnum.h>
 
 #if __cplusplus
 extern "C" {
@@ -135,6 +136,14 @@ void AuroraSetViewportPolicy(AuroraViewportPolicy policy);
  * Retrieves the current content framebuffer size.
  */
 void AuroraGetRenderSize(u32* width, u32* height);
+
+/**
+ * Whether the renderer reproduces the console EFB: rendering at native resolution, texture copies
+ * stored in guest memory at their GX size and top-down orientation. Game code must then take its
+ * console EFB and copy paths; GXCreateFrameBuffer, render-size copies and copies to non-memory
+ * texture IDs are only valid when this is false.
+ */
+GXBool AuroraConsoleEfb(void);
 
 /**
  * Flush pending GX state and wait for FIFO processing without signaling a draw-done callback.

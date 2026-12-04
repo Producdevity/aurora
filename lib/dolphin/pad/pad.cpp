@@ -672,6 +672,8 @@ static void merge_virtual_status(PADStatus& status, const PADStatus& virtualStat
   status.analogB = std::max(status.analogB, virtualStatus.analogB);
 }
 
+extern "C" __attribute__((weak)) bool aurora_bench_press_start();
+
 u32 PADRead(PADStatus* status) {
   if (!g_keyboardBindingsLoaded) {
     g_keyboardBindingsLoaded = true;
@@ -908,6 +910,9 @@ u32 PADRead(PADStatus* status) {
         merge_virtual_status(status[i], g_virtualPadStatus[i]);
       }
     }
+  }
+  if (aurora_bench_press_start && aurora_bench_press_start() && status[0].err == PAD_ERR_NONE) {
+    status[0].button |= PAD_BUTTON_START;
   }
   return rumbleSupport;
 }

@@ -45,6 +45,22 @@ add_library(aurora::gx ALIAS aurora_gx)
 set_target_properties(aurora_gx PROPERTIES FOLDER "aurora")
 
 target_link_libraries(aurora_gx PUBLIC aurora::core xxhash)
+
+# Starlet back end: draws the GX stream with Starlet when AURORA_RENDERER=starlet.
+set(AURORA_STARLET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern/starlet" CACHE PATH "Starlet source tree")
+if (NOT EXISTS "${AURORA_STARLET_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "Starlet not found at AURORA_STARLET_DIR (${AURORA_STARLET_DIR}); run git submodule update --init --recursive")
+endif ()
+set(STARLET_GLES ON)
+add_subdirectory("${AURORA_STARLET_DIR}" "${CMAKE_BINARY_DIR}/starlet" EXCLUDE_FROM_ALL)
+target_sources(aurora_gx PRIVATE
+        lib/starlet_backend/aurora_stream.cpp
+        lib/starlet_backend/backend.cpp
+        lib/starlet_backend/bench.cpp
+        lib/starlet_backend/host_memory.cpp
+        lib/starlet_backend/issues.cpp
+)
+target_link_libraries(aurora_gx PRIVATE starlet::gx_gles)
 target_link_libraries(aurora_gx PRIVATE absl::btree absl::flat_hash_map sqlite3 TracyClient PNG::PNG)
 
 if (AURORA_ENABLE_RMLUI)

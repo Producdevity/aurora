@@ -1,0 +1,3 @@
+[submodule "extern/starlet"]
+	path = extern/starlet
+	url = https://github.com/Producdevity/starlet.git

@@ -1,9 +1,15 @@
+#include "starlet_backend/backend.hpp"
 #include <aurora/aurora.h>
 
 #ifdef AURORA_ENABLE_GX
 #include "gfx/common.hpp"
 #include "gfx/render_worker.hpp"
 #include "gx/fifo.hpp"
+
+#include <cstdio>
+
+extern "C" void aurora_bench_present(unsigned framebuffer, unsigned width, unsigned height, unsigned tag);
+extern "C" unsigned aurora_bench_take_capture();
 
 namespace aurora::gx {
 // Declared in gx/gx.hpp, which this TU doesn't otherwise need.
@@ -174,6 +180,7 @@ void shutdown() noexcept {
   rmlui::shutdown();
 #endif
   imgui::shutdown();
+  starlet_backend::shutdown();
   gfx::shutdown();
   webgpu::shutdown();
 #endif
@@ -218,6 +225,9 @@ void end_frame() noexcept {
   ZoneScoped;
 #ifdef AURORA_ENABLE_GX
   gx::fifo::drain();
+  if (starlet_backend::enabled()) {
+    starlet_backend::end_frame();
+  }
   // After the drain so this frame's binds are stamped/current; before gfx::end_frame so
   // any evicted textures land in this frame's deferred-destroy snapshot.
   gx::expire_texture_object_caches();
@@ -246,7 +256,9 @@ void end_frame() noexcept {
   }
 #endif
 
-  gfx::end_frame([rmlTexture, rmlSampler, rmlOverlay, imguiDrawData = std::move(imguiDrawData)]() {
+  // The capture requested for this frame's sim tick travels with the frame to the worker.
+  const unsigned benchTag = aurora_bench_take_capture();
+  gfx::end_frame([rmlTexture, rmlSampler, rmlOverlay, benchTag, imguiDrawData = std::move(imguiDrawData)]() {
     // Runs on the render worker (which owns the GL context). Composite the finished scene, the
     // RmlUi overlay and the imgui overlay into the present target, then swap (desktop) or hand the
     // EFB slot to the main thread (device).
@@ -257,7 +269,11 @@ void end_frame() noexcept {
       auto frame = webgpu::sdl2shim_present::acquire();
       if (frame) {
         const uint32_t targetFbo = frame->fbo;
-        webgpu::present_frame(targetFbo);
+        if (!starlet_backend::enabled() ||
+            !starlet_backend::present(targetFbo, webgpu::present_surface_width(), webgpu::present_surface_height())) {
+          webgpu::present_frame(targetFbo);
+        }
+        aurora_bench_present(targetFbo, webgpu::present_surface_width(), webgpu::present_surface_height(), benchTag);
         if (rmlTexture.id != 0) {
           webgpu::composite_ui_overlay(rmlTexture, rmlSampler, rmlOverlay, targetFbo);
         }
@@ -274,11 +290,18 @@ void end_frame() noexcept {
         gl::reset_state_cache();
         webgpu::sdl2shim_present::publish(frame->slot);
       } else {
+        if (benchTag != 0) {
+          std::fprintf(stderr, "[ab-capture] frame %u had no present slot\n", benchTag);
+        }
         webgpu::sdl2shim_present::publish_empty();
       }
     } else {
       // Desktop: composite into the window's default framebuffer and swap from the worker.
-      webgpu::present_frame();
+      if (!starlet_backend::enabled() ||
+          !starlet_backend::present(0, webgpu::present_surface_width(), webgpu::present_surface_height())) {
+        webgpu::present_frame();
+      }
+      aurora_bench_present(0, webgpu::present_surface_width(), webgpu::present_surface_height(), benchTag);
       if (rmlTexture.id != 0) {
         webgpu::composite_ui_overlay(rmlTexture, rmlSampler, rmlOverlay);
       }

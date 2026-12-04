@@ -1,5 +1,6 @@
 #include "fifo.hpp"
 #include "command_processor.hpp"
+#include "../starlet_backend/backend.hpp"
 #include "../internal.hpp"
 
 #include <cstdlib>
@@ -72,7 +73,11 @@ void drain() {
   if (detail::sBufferSize == 0) {
     return;
   }
-  process(detail::sBufferData, detail::sBufferSize, true);
+  if (starlet_backend::enabled()) {
+    starlet_backend::process(detail::sBufferData, detail::sBufferSize);
+  } else {
+    process(detail::sBufferData, detail::sBufferSize, true);
+  }
   detail::sBufferSize = 0;
 }
 
