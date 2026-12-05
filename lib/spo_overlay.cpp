@@ -1,9 +1,9 @@
 #include "spo_overlay.hpp"
 
 #ifdef AURORA_SPO
+#include <starlet_backend/backend.hpp>
+
 #include <array>
-#include <cstdlib>
-#include <cstring>
 
 #include <SDL3/SDL_gamepad.h>
 #include <spo.h>
@@ -52,8 +52,7 @@ void sync_gamepad(SDL_JoystickID id) {
 }
 
 bool start() {
-  const char* renderer = std::getenv("AURORA_RENDERER");
-  const bool starlet = renderer != nullptr && std::strcmp(renderer, "starlet") == 0;
+  const bool starlet = starlet_backend::enabled();
   spo_config config{};
   config.struct_size = sizeof config;
   config.abi_version = SPO_ABI_VERSION;
