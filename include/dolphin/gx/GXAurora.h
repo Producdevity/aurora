@@ -1,6 +1,7 @@
 #ifndef DOLPHIN_GXAURORA_H
 #define DOLPHIN_GXAURORA_H
 
+#include <dolphin/gx/GXEnum.h>
 #include <dolphin/types.h>
 
 #if __cplusplus
@@ -135,6 +136,15 @@ void AuroraSetViewportPolicy(AuroraViewportPolicy policy);
  * Retrieves the current content framebuffer size.
  */
 void AuroraGetRenderSize(u32* width, u32* height);
+
+/**
+ * Whether the renderer reproduces the console EFB (AURORA_RENDERER=starlet): frames render at the
+ * EFB size, offscreen passes are EFB-sized, and texture copies are made at the source size or half
+ * of it, top-down. Game code must then take its console EFB and copy paths; render-size passes and
+ * copies at other scales are only valid when this is false. aurora::gx::dl::optimize returns
+ * nullopt while it is true.
+ */
+GXBool AuroraConsoleEfb(void);
 
 /**
  * Flush pending GX state and wait for FIFO processing without signaling a draw-done callback.

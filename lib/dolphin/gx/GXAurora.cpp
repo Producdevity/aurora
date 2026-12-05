@@ -7,6 +7,7 @@
 #include "../../window.hpp"
 
 #include "../../gx/fifo.hpp"
+#include <starlet_backend/backend.hpp>
 
 static void GXWriteString(const char* label) {
   auto length = strlen(label);
@@ -35,6 +36,8 @@ void GXInsertDebugMarker(const char* label) {
 void AuroraSetViewportPolicy(AuroraViewportPolicy policy) {
   aurora::gx::set_viewport_policy(policy);
 }
+
+GXBool AuroraConsoleEfb() { return aurora::starlet_backend::enabled() ? GX_TRUE : GX_FALSE; }
 
 void AuroraGetRenderSize(u32* width, u32* height) {
   const auto windowSize = aurora::window::get_window_size();

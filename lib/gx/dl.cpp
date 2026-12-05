@@ -297,6 +297,9 @@ std::optional<Command> Reader::next() {
 }
 
 std::optional<std::vector<u8>> optimize(const u8* dl, u32 size, const GXVtxDescList* desc, const VtxFmtLists* fmts) {
+  if (AuroraConsoleEfb()) {
+    return std::nullopt;
+  }
   Reader reader{dl, size, desc, fmts};
   std::vector<u8> out;
   out.reserve(size);

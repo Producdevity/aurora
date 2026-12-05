@@ -130,7 +130,8 @@ bool expand_triangles(GXPrimitive prim, u16 vtxCount, F&& f) {
 /**
  * Rewrite a display list, merging adjacent triangulable draws into prebuilt GX_AURORA_DRAW_INDEXED commands.
  * State commands are passed through untouched, NOPs are dropped.
- * Returns nullopt if the display list contains anything unsupported.
+ * Returns nullopt if the display list contains anything unsupported, or when the renderer consumes
+ * console display lists (AuroraConsoleEfb()).
  */
 std::optional<std::vector<u8>> optimize(const u8* dl, u32 size, const GXVtxDescList* desc,
                                         const VtxFmtLists* fmts = nullptr);
