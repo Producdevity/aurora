@@ -1,6 +1,6 @@
 #include "fifo.hpp"
 #include "command_processor.hpp"
-#include "../starlet_backend/backend.hpp"
+#include <starlet_backend/backend.hpp>
 #include "../internal.hpp"
 
 #include <cstdlib>

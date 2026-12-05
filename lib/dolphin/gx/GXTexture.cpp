@@ -1,4 +1,4 @@
-#include "../../starlet_backend/backend.hpp"
+#include <starlet_backend/backend.hpp>
 #include "gx.hpp"
 #include "__gx.h"
 

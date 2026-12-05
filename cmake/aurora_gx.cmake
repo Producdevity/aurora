@@ -48,19 +48,25 @@ target_link_libraries(aurora_gx PUBLIC aurora::core xxhash)
 
 # Starlet back end: draws the GX stream with Starlet when AURORA_RENDERER=starlet.
 set(AURORA_STARLET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern/starlet" CACHE PATH "Starlet source tree")
-if (NOT EXISTS "${AURORA_STARLET_DIR}/CMakeLists.txt")
-    message(FATAL_ERROR "Starlet not found at AURORA_STARLET_DIR (${AURORA_STARLET_DIR}); run git submodule update --init --recursive")
+set(AURORA_STARLET_BRIDGE_DIR "${AURORA_STARLET_DIR}/integrations/aurora")
+if (NOT EXISTS "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/backend.cpp")
+    message(FATAL_ERROR "AURORA_STARLET_DIR is not a Starlet checkout: ${AURORA_STARLET_DIR}; run git submodule update --init --recursive")
 endif ()
 set(STARLET_GLES ON)
 add_subdirectory("${AURORA_STARLET_DIR}" "${CMAKE_BINARY_DIR}/starlet" EXCLUDE_FROM_ALL)
-target_sources(aurora_gx PRIVATE
-        lib/starlet_backend/aurora_stream.cpp
-        lib/starlet_backend/backend.cpp
-        lib/starlet_backend/bench.cpp
-        lib/starlet_backend/host_memory.cpp
-        lib/starlet_backend/issues.cpp
-)
+set(_starlet_bridge_sources)
+foreach (_name aurora_stream backend host_memory issues overlay texture_convert)
+    list(APPEND _starlet_bridge_sources "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/${_name}.cpp")
+endforeach ()
+target_sources(aurora_gx PRIVATE ${_starlet_bridge_sources})
+# The bridge reaches Aurora's internal headers through lib/.
+set_source_files_properties(${_starlet_bridge_sources} PROPERTIES
+        INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/lib")
+target_include_directories(aurora_gx PRIVATE "${AURORA_STARLET_BRIDGE_DIR}")
+target_include_directories(aurora_core PRIVATE "${AURORA_STARLET_BRIDGE_DIR}")
 target_link_libraries(aurora_gx PRIVATE starlet::gx_gles)
+# Environment-driven A/B tools for device runs (lib/starlet_bench.cpp).
+target_sources(aurora_gx PRIVATE lib/starlet_bench.cpp)
 target_link_libraries(aurora_gx PRIVATE absl::btree absl::flat_hash_map sqlite3 TracyClient PNG::PNG)
 
 if (AURORA_ENABLE_RMLUI)

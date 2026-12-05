@@ -138,10 +138,11 @@ void AuroraSetViewportPolicy(AuroraViewportPolicy policy);
 void AuroraGetRenderSize(u32* width, u32* height);
 
 /**
- * Whether the renderer reproduces the console EFB: rendering at native resolution, texture copies
- * stored in guest memory at their GX size and top-down orientation. Game code must then take its
- * console EFB and copy paths; GXCreateFrameBuffer, render-size copies and copies to non-memory
- * texture IDs are only valid when this is false.
+ * Whether the renderer reproduces the console EFB (AURORA_RENDERER=starlet): frames render at the
+ * EFB size, offscreen passes are EFB-sized, and texture copies are made at the source size or half
+ * of it, top-down. Game code must then take its console EFB and copy paths; render-size passes and
+ * copies at other scales are only valid when this is false. aurora::gx::dl::optimize returns
+ * nullopt while it is true.
  */
 GXBool AuroraConsoleEfb(void);
 

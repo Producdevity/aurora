@@ -2,7 +2,7 @@
 #include "__gx.h"
 
 #include "../../gfx/depth_peek.hpp"
-#include "../../starlet_backend/backend.hpp"
+#include <starlet_backend/backend.hpp>
 
 #include <dolphin/gx/GXAurora.h>
 #include <dolphin/gx/GXCpu2Efb.h>

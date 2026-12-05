@@ -2,7 +2,7 @@
 #include "__gx.h"
 
 #include "../../gx/fifo.hpp"
-#include "../../starlet_backend/backend.hpp"
+#include <starlet_backend/backend.hpp>
 
 #include <cstring>
 

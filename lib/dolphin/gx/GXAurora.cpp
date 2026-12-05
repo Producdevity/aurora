@@ -8,7 +8,7 @@
 
 #include "../../gfx/common.hpp"
 #include "../../gx/fifo.hpp"
-#include "../../starlet_backend/backend.hpp"
+#include <starlet_backend/backend.hpp>
 
 static void GXWriteString(const char* label) {
   auto length = strlen(label);

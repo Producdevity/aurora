@@ -5,10 +5,10 @@
 //   AB_CAPTURE_FRAMES=n[,n...] writes the game picture presented after sim tick n to
 //                          ab-frame-n.ppm, before UI overlays: the same moment under either renderer
 //                          when the sim is locked to frames (one tick per frame)
-#include "../gfx/render_worker.hpp"
-#include "../gl/gl_core.hpp"
+#include "gfx/render_worker.hpp"
+#include "gl/gl_core.hpp"
 
-#include "backend.hpp"
+#include <starlet_backend/backend.hpp>
 
 #include <algorithm>
 #include <atomic>
