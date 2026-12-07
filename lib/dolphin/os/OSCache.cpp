@@ -13,14 +13,23 @@ u32 copy_data(void* dest, const void* src, u32 nBytes) {
   }
   return static_cast<u32>((numBlocks + 127) / 128);
 }
+
+#if !AURORA_STARLET
+void aurora_starlet_note_write(const void*, unsigned) {}
+#endif
 } // namespace
 
+#if AURORA_STARLET
+// The Starlet bridge refreshes textures and arrays the CPU wrote.
+extern "C" void aurora_starlet_note_write(const void* pointer, unsigned size);
+#endif
+
 extern "C" {
-void DCInvalidateRange(void*, u32) {}
-void DCFlushRange(void*, u32) {}
-void DCStoreRange(void*, u32) {}
-void DCFlushRangeNoSync(void*, u32) {}
-void DCStoreRangeNoSync(void*, u32) {}
+void DCInvalidateRange(void* addr, u32 nBytes) { aurora_starlet_note_write(addr, nBytes); }
+void DCFlushRange(void* addr, u32 nBytes) { aurora_starlet_note_write(addr, nBytes); }
+void DCStoreRange(void* addr, u32 nBytes) { aurora_starlet_note_write(addr, nBytes); }
+void DCFlushRangeNoSync(void* addr, u32 nBytes) { aurora_starlet_note_write(addr, nBytes); }
+void DCStoreRangeNoSync(void* addr, u32 nBytes) { aurora_starlet_note_write(addr, nBytes); }
 void DCZeroRange(void* addr, u32 nBytes) {
   if (nBytes != 0) {
     std::memset(addr, 0, nBytes);

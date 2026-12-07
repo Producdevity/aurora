@@ -73,6 +73,8 @@ if (AURORA_STARLET_DIR)
     set_source_files_properties(${_starlet_bridge_sources} PROPERTIES
             INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/lib")
     target_link_libraries(aurora_gx PRIVATE starlet::gx_gles)
+    target_compile_definitions(aurora_os PRIVATE AURORA_STARLET=1)
+    target_link_libraries(aurora_os PRIVATE aurora_gx)
     # Optional performance overlay (sbc-port-overlay): a settings menu and FPS, load and memory readout.
     set(STARLET_OVERLAY_DIR "" CACHE PATH "sbc-port-overlay source tree")
     if (STARLET_OVERLAY_DIR)
