@@ -1,9 +1,6 @@
-// A/B bench helpers for short device runs, driven by environment variables:
-//   AB_SAMPLE=from:len:hz  samples the main thread (and Starlet's GL thread with AB_SAMPLE_WORKER=1)
-//                          with a SIGPROF timer and writes ab-samples.txt in the working directory
-//   AB_CAPTURE_FRAMES=n[,n...] writes the game picture presented after sim tick n to
-//                          ab-frame-n.ppm, before UI overlays: the same moment under either renderer
-//                          when the sim is locked to frames (one tick per frame)
+// A/B bench tools, driven by environment variables:
+//   AB_SAMPLE=from:len:hz      SIGPROF samples of the main thread (GL thread too with AB_SAMPLE_WORKER=1) to ab-samples.txt
+//   AB_CAPTURE_FRAMES=n[,n...] the game picture after sim tick n, before UI overlays, to ab-frame-n.ppm
 #include <starlet_backend/backend.hpp>
 
 #include <GLES3/gl31.h>
@@ -53,8 +50,7 @@ bool started = false, sampling = false, finished = false;
 std::vector<unsigned> capture_frames;
 std::size_t next_capture = 0;
 unsigned sim_ticks = 0;
-// AB_CAPTURE_DEMO=index:frame,... captures cutscene frames: the attract sequence starts each
-// cutscene after asynchronous loads, so its sim tick varies between runs but its frames do not.
+// AB_CAPTURE_DEMO=index:frame,... captures by cutscene frame: async loads shift sim ticks between runs.
 std::vector<std::pair<unsigned, unsigned>> capture_demos;
 unsigned demo_index = 0;
 int demo_mode = 0;
@@ -299,8 +295,7 @@ extern "C" void aurora_bench_demo(int mode, unsigned frame) {
   }
   demo_mode = mode;
   if (mode != 0 && frame != demo_frame && frame % 100 == 0) {
-    // Under LOCKSTEP every presented frame is one sim tick, so the time between these marks
-    // is the full cost of drawing the same cutscene frames.
+    // Under LOCKSTEP the time between marks is the cost of drawing these cutscene frames.
     std::fprintf(stderr, "[ab-demo-time] cutscene %u frame %u t=%.3f feed=%.3f\n", demo_index, frame, elapsed(),
                  aurora::starlet_backend::feed_microseconds() / 1e6);
   }

@@ -17,8 +17,7 @@ struct RecordedFrame {
 void initialize(const AuroraWindowSize& size) noexcept;
 void handle_event(SDL_Event& event) noexcept;
 RecordedFrame record_frame(const webgpu::Viewport& presentViewport) noexcept;
-// AURORA_RENDERER=starlet, main thread before starlet_backend::end_frame: hands the context's
-// draws to the Starlet bridge, which draws them over the frame it presents.
+// Starlet, main thread, before starlet_backend::end_frame: queues the UI over the presented frame.
 void record_starlet_frame() noexcept;
 void shutdown() noexcept;
 

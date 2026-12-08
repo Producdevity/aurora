@@ -84,7 +84,7 @@ if (AURORA_STARLET_DIR)
     else ()
         target_sources(aurora_gx PRIVATE lib/starlet_stub/starlet_bench.cpp)
     endif ()
-    # Optional performance overlay (sbc-port-overlay): a settings menu and FPS, load and memory readout.
+    # Optional sbc-port-overlay: settings menu and performance readout.
     set(STARLET_OVERLAY_DIR "" CACHE PATH "sbc-port-overlay source tree")
     if (STARLET_OVERLAY_DIR)
         set(SPO_BUILD_TESTS OFF CACHE BOOL "" FORCE)

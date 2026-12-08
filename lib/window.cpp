@@ -344,8 +344,7 @@ bool create_window(AuroraBackend backend) {
     // SDL cannot add OpenGL to a window later, so the flag and the context attributes come first.
     flags |= SDL_WINDOW_OPENGL;
     starlet_backend::set_gl_attributes();
-    // The sdl3shim "sdl2" driver wraps a firmware SDL2 that has no compositor: the window must be
-    // the panel's size, without high-DPI scaling.
+    // The sdl3shim "sdl2" driver has no compositor: use the panel size, without high-DPI scaling.
     const char* videoDriver = SDL_GetCurrentVideoDriver();
     if (videoDriver != nullptr && SDL_strcmp(videoDriver, "sdl2") == 0) {
       flags &= ~SDL_WINDOW_HIGH_PIXEL_DENSITY;
@@ -388,7 +387,7 @@ bool create_window(AuroraBackend backend) {
       SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, SDL_GetError());
   TRY(SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, flags), "Failed to set {}: {}",
       SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, SDL_GetError());
-  // An external graphics context makes SDL_GL_CreateContext refuse the window, so Starlet's is SDL-owned.
+  // SDL_GL_CreateContext refuses a window with an external graphics context.
   TRY(SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN,
                              backend != BACKEND_NULL && !starlet),
       "Failed to set {}: {}", SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, SDL_GetError());

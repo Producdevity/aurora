@@ -204,8 +204,7 @@ void GXSetCopyFilter(GXBool aa, u8 sample_pattern[12][2], GXBool vf, u8 vfilter[
   if (!aurora::starlet_backend::enabled()) {
     return;
   }
-  // Starlet reads the hardware registers: BP 0x01-0x04 hold three sample locations each (x, y in
-  // 4 bits; 6 is the pixel centre), BP 0x53/0x54 seven 6-bit vertical filter coefficients.
+  // BP 0x01-0x04: three 4-bit x,y sample locations each (6 = centre); BP 0x53/0x54: seven 6-bit coefficients.
   for (u32 reg = 0; reg < 4; ++reg) {
     u32 value = (0x01 + reg) << 24;
     for (u32 i = 0; i < 3; ++i) {
@@ -215,7 +214,7 @@ void GXSetCopyFilter(GXBool aa, u8 sample_pattern[12][2], GXBool vf, u8 vfilter[
     }
     GX_WRITE_RAS_REG(value);
   }
-  // Without the filter the hardware coefficients are 0, 0, 21, 22, 21, 0, 0, which leave rows unchanged.
+  // The hardware's pass-through filter.
   static constexpr u8 passthrough[7] = {0, 0, 21, 22, 21, 0, 0};
   const u8* coefficients = vf ? vfilter : passthrough;
   u32 coeff0 = 0x53u << 24, coeff1 = 0x54u << 24;
