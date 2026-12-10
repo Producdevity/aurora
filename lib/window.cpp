@@ -605,6 +605,7 @@ void set_frame_buffer_scale(float scale) {
     return;
   }
   g_frameBufferScale = scale;
+  starlet_backend::set_frame_buffer_scale(scale);
   request_frame_buffer_resize();
 }
 
