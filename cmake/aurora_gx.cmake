@@ -66,7 +66,9 @@ if (AURORA_STARLET_DIR)
         list(APPEND _starlet_bridge_sources "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/${_name}.cpp")
     endforeach ()
     if (AURORA_ENABLE_RMLUI)
-        list(APPEND _starlet_bridge_sources "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/rmlui.cpp")
+        list(APPEND _starlet_bridge_sources "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/rmlui.cpp"
+                "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/rmlui_gl.cpp"
+                "${AURORA_STARLET_BRIDGE_DIR}/starlet_backend/rmlui_recording.cpp")
     endif ()
     target_sources(aurora_gx PRIVATE ${_starlet_bridge_sources})
     # The bridge reaches Aurora's internal headers through lib/.
