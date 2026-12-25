@@ -55,14 +55,14 @@ void GXInitLightSpot(GXLightObj* light_, float cutoff, GXSpotFn spotFn) {
     break;
   case GX_SP_SHARP: {
     const float d = (1.f - cr) * (1.f - cr);
-    a0 = cr * (cr - 2.f);
+    a0 = cr * (cr - 2.f) / d;
     a1 = 2.f / d;
     a2 = -1.f / d;
     break;
   }
   case GX_SP_RING1: {
     const float d = (1.f - cr) * (1.f - cr);
-    a0 = 4.f * cr / d;
+    a0 = -4.f * cr / d;
     a1 = 4.f * (1.f + cr) / d;
     a2 = -4.f / d;
     break;
