@@ -1,4 +1,5 @@
 #include "dolphin/thp.h"
+#include "dolphin/os.h"
 
 #include "../../internal.hpp"
 
@@ -585,6 +586,10 @@ s32 THPVideoDecode(const void* file, void* tileY, void* tileU, void* tileV, void
       }
     }
   }
+  // Nothing else tells Starlet that the planes changed.
+  DCStoreRange(tileY, u32{context.width} * context.height);
+  DCStoreRange(tileU, u32{chromaWidth} * chromaHeight);
+  DCStoreRange(tileV, u32{chromaWidth} * chromaHeight);
   return 0;
 }
 }

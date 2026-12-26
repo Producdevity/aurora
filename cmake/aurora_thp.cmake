@@ -4,4 +4,4 @@ add_library(aurora_thp STATIC
 )
 add_library(aurora::thp ALIAS aurora_thp)
 set_target_properties(aurora_thp PROPERTIES FOLDER "aurora")
-target_link_libraries(aurora_thp PUBLIC aurora::core)
+target_link_libraries(aurora_thp PUBLIC aurora::core PRIVATE aurora::os)
