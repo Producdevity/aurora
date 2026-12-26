@@ -1,6 +1,7 @@
 #include "gx.hpp"
 #include "__gx.h"
 #include "dolphin/gx/GXAurora.h"
+#include <starlet_backend/backend.hpp>
 
 extern "C" {
 void GXDestroyTexObj(GXTexObj* obj_) {
@@ -23,6 +24,7 @@ void GXDestroyTlutObj(GXTlutObj* obj_) {
 
 void GXDestroyCopyTex(void* dest) {
   if (dest != nullptr) {
+    aurora::starlet_backend::drop_copy_destination(dest);
     GX_WRITE_AURORA(GX_AURORA_DESTROY_COPY_TEX);
     GX_WRITE_U64(reinterpret_cast<u64>(dest));
   }

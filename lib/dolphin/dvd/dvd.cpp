@@ -25,6 +25,10 @@
 
 #include "../../internal.hpp"
 
+#if AURORA_STARLET
+extern "C" void aurora_starlet_note_loaded(const void* pointer, unsigned size);
+#endif
+
 using namespace aurora::dvd::impl;
 
 namespace aurora::dvd::impl {
@@ -249,6 +253,10 @@ s32 readFromHandle(CommandDataBase* handle, void* out, s32 length, s32 offset, u
     remaining -= static_cast<s32>(read);
   }
 
+#if AURORA_STARLET
+  // The game invalidates the range before the read, not after it.
+  aurora_starlet_note_loaded(out, static_cast<unsigned>(totalRead));
+#endif
   if (transferredOut != nullptr) {
     *transferredOut = static_cast<u32>(totalRead);
   }

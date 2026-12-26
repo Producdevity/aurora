@@ -2,6 +2,10 @@
 #include "../internal.hpp"
 #include "dolphin/os.h"
 
+#if AURORA_STARLET
+extern "C" void aurora_starlet_note_loaded(const void* pointer, unsigned size);
+#endif
+
 static aurora::Module Log("aurora::ar");
 
 static u32 AR_StackPointer;
@@ -99,6 +103,9 @@ void ARQPostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority, uint
     u8* hostDst = (u8*)(uintptr_t)dest;
     if (aramSrc && hostDst) {
       memcpy(hostDst, aramSrc, length);
+#if AURORA_STARLET
+      aurora_starlet_note_loaded(hostDst, length);
+#endif
     }
   }
 

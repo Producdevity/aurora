@@ -1,6 +1,7 @@
 #include "gx.hpp"
 #include "__gx.h"
 #include "dolphin/gd/GDGeometry.h"
+#include <starlet_backend/backend.hpp>
 
 static inline void SETVCDATTR(GXAttr attr, GXAttrType type) {
   switch (attr) {
@@ -223,6 +224,7 @@ void GXSetArray(GXAttr attr, const void* data, u32 size, u8 stride, bool le) {
   u32 cpIdx = cpAttr - GX_VA_POS;
 
   assert((cpIdx & ~0xF) == 0);
+  aurora::starlet_backend::use_array(cpIdx, data, size);
 
   // Write array base
   GX_WRITE_AURORA(GX_AURORA_LOAD_ARRAYBASE | cpIdx);

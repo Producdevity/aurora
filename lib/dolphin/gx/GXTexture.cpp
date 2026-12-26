@@ -81,10 +81,13 @@ void init_texobj_common(GXTexObj_& obj, const void* data, u16 width, u16 height,
 void emit_loaded_texobj_metadata(const GXTexObj_& obj, GXTexMapID id) {
   const void* data = obj.data;
   if (aurora::starlet_backend::enabled()) {
+    // Starlet takes a GX texture's levels from the filter, which GXInitTexObjLOD sets without the flag.
+    const GXBool mips = obj.has_mips() || (!(obj.format() & _GX_TF_PC) && (obj.mode0 >> 5 & 3) != 0);
     // Starlet decodes the stream only when the frame drains; keep a copy of pages the game rewrote.
     data = aurora::starlet_backend::texture_data(
         data, GXGetTexBufferSize(static_cast<u16>(obj.width()), static_cast<u16>(obj.height()), obj.format(),
-                                 obj.has_mips(), 11));
+                                 mips, 11));
+    aurora::starlet_backend::use_texture(id, data, obj.width(), obj.height(), obj.format(), mips);
   }
   GX_WRITE_AURORA(GX_AURORA_LOAD_TEXOBJ);
   GX_WRITE_U8(static_cast<u8>(id));
@@ -99,6 +102,7 @@ void emit_loaded_texobj_metadata(const GXTexObj_& obj, GXTexMapID id) {
 }
 
 void emit_loaded_tlut_metadata(const GXTlutObj_& obj, u32 idx) {
+  aurora::starlet_backend::use_palette(obj.data, obj.numEntries * sizeof(u16));
   GX_WRITE_AURORA(GX_AURORA_LOAD_TLUT);
   GX_WRITE_U8(static_cast<u8>(idx));
   GX_WRITE_U64(reinterpret_cast<u64>(obj.data));
