@@ -16,7 +16,7 @@ void GDSetTexLookupMode(GXTexMapID id, GXTexWrapMode wrap_s,
                         GXTexFilter mag_filt, f32 min_lod, f32 max_lod,
                         f32 lod_bias, u8 bias_clamp, u8 do_edge_lod,
                         GXAnisotropy max_aniso) {
-    GDWriteBPCmd(BP_TEX_MODE0(wrap_s, wrap_t, mag_filt == TRUE, GD2HWFiltConv[min_filt], !do_edge_lod, (u8)(32.0f * lod_bias), max_aniso, bias_clamp, GDTexMode0Ids[id]));
+    GDWriteBPCmd(BP_TEX_MODE0(wrap_s, wrap_t, mag_filt == TRUE, GD2HWFiltConv[min_filt], !do_edge_lod, (u8)(int)(32.0f * lod_bias), max_aniso, bias_clamp, GDTexMode0Ids[id]));
     GDWriteBPCmd(BP_TEX_MODE1((u8)(16.0f * min_lod), (u8)(16.0f * max_lod), GDTexMode1Ids[id]));
 }
 
